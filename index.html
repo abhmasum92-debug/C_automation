@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Control Panel</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<link rel="stylesheet" href="index.css">
+</head>
+<body>
+
+<div id="authGate" class="auth-gate" hidden>
+  <form id="authForm" class="auth-card" autocomplete="off">
+    <h2><i class="fa-solid fa-shield-halved"></i> Control Panel Login</h2>
+    <label for="authUser">Username</label>
+    <input id="authUser" type="text" required>
+    <label for="authPass">Password</label>
+    <input id="authPass" type="password" required>
+    <small id="authErr" class="field-err" hidden></small>
+    <button type="submit" class="launch-btn">LOGIN</button>
+    <small class="muted-note">⚠️ Client-side demo auth — use server-side auth in production.</small>
+  </form>
+</div>
+
+<div id="appRoot">
+  <header>
+    <div class="brand"><i class="fa-solid fa-robot"></i> Control panel</div>
+
+    <div class="pills">
+      <span class="pill pill-offline" id="pillWs" title="WebSocket">WS</span>
+      <span class="pill pill-offline" id="pillBrowser" title="Browser">Browser</span>
+      <span class="pill pill-offline" id="pillGuard" title="Bet Guard">Guard</span>
+      <span class="pill pill-offline" id="pillEngine" title="Bet Engine">Engine</span>
+    </div>
+
+    <div class="ctrl">
+      <div>server: <span id="entityStatus" style="color:var(--yellow);font-weight:600;">○ Disconnected</span></div>
+
+      <div class="admin-wrap">
+        Admin
+        <button id="bAdmin" title="Admin panel" aria-haspopup="true" aria-expanded="false">
+          <i class="fa-solid fa-gear"></i>
+        </button>
+
+        <div id="adminDropdown" class="admin-dropdown" hidden>
+          <div class="admin-section-hdr">
+            <i class="fa-solid fa-user-shield"></i> User Details
+          </div>
+          <div class="admin-user-card">
+            <div class="admin-user-avatar" id="adminAvatar">A</div>
+            <div class="admin-user-info">
+              <div class="admin-user-name" id="adminUserName">admin</div>
+              <div class="admin-user-role" id="adminUserRole">Super Admin</div>
+              <div class="admin-user-meta" id="adminUserMeta">—</div>
+            </div>
+          </div>
+
+          <div class="admin-section-hdr">
+            <i class="fa-solid fa-circle-info"></i> System Status
+          </div>
+          <div class="admin-status-list" id="adminStatusList">
+            <div class="admin-status-row"><span>Guard</span><span class="val-ok">OK</span></div>
+          </div>
+
+          <div class="admin-section-hdr">
+            <i class="fa-solid fa-users"></i> User Administration
+            <button id="adminAddUser" class="admin-add-btn" title="Add user">
+              <i class="fa-solid fa-user-plus"></i>
+            </button>
+          </div>
+          <div class="admin-users-list" id="adminUsersList">
+            <div class="admin-users-empty">Loading…</div>
+          </div>
+
+          <div class="admin-footer">
+            <button id="adminRefreshUsers" class="admin-footer-btn">
+              <i class="fa-solid fa-rotate"></i> Refresh
+            </button>
+            <button id="adminLogoutBtn" class="admin-footer-btn danger">
+              <i class="fa-solid fa-right-from-bracket"></i> Logout
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div>launcher<button id="bAuto" title="Auto"><i class="fa-solid fa-rocket"></i></button></div>
+      <div>kill<button id="bRestart" title="Restart"><i class="fa-solid fa-ban"></i></button></div>
+      <div>login<button id="bConfirmLogin" title="Confirm logged in">
+  <i class="fa-solid fa-user-check"></i>
+</button></div>
+      <div>Stop<button id="bStop" title="Stop"><i class="fa-solid fa-power-off"></i></button></div>
+    </div>
+  </header>
+
+  <div class="layout">
+    <section class="admin-section">
+      <div>
+        <div class="tag"><i class="fa-solid fa-compass"></i> Navigation</div>
+        <form class="box" id="adminForm" autocomplete="off" novalidate>
+
+          <label for="proxyInput">PROXY</label>
+          <div class="input-row">
+            <input id="proxyInput" class="url-input" placeholder="http://user:pass@host:port">
+            <button type="button" id="applyProxyBtn" class="btn-action"><i class="fa-solid fa-check"></i></button>
+            <button type="button" id="resetProxyBtn" class="btn-reset"><i class="fa-solid fa-rotate-left"></i></button>
+          </div>
+          <small id="proxyStatus" class="status-line">No proxy active</small>
+
+          <div class="sep"></div>
+
+          <label for="site">WEBSITE URL <span style="color:var(--red)">*</span></label>
+          <input id="site" name="site" class="url-input" placeholder="Enter betting site URL (https://...)">
+          <small id="errSite" class="field-err" hidden></small>
+          <div class="site-actions">
+            <button type="button" id="submitSiteBtn" class="launch-btn">
+              <i class="fa-solid fa-rocket"></i> LAUNCH
+            </button>
+            <button type="button" id="refreshSiteBtn" class="btn-action" title="Clear website URL" aria-label="Clear website URL">
+              <i class="fa-solid fa-rotate-left"></i>
+            </button>
+          </div>
+
+          <div class="sep"></div>
+
+          <label for="matchUrl">MATCH URL</label>
+          <input id="matchUrl" class="url-input" placeholder="Copy from Chrome URL bar">
+          <small id="errMatchUrl" class="field-err" hidden></small>
+          <div class="btn-row">
+            <button type="button" id="verifyBtn" class="verify-btn">
+              <i class="fa-solid fa-check"></i> VERIFY
+            </button>
+            <button type="button" id="resetVerifyBtn" class="btn-reset" title="Reset Verify">
+              <i class="fa-solid fa-rotate-left"></i>
+            </button>
+          </div>
+
+          <div class="sep"></div>
+
+          <label for="matchKey">SITE MATCH KEY</label>
+          <input id="matchKey" name="matchId" readonly placeholder="Open a match in browser">
+          <small id="errMatchKey" class="field-err" hidden></small>
+
+          <label for="entityKey">SERVER MATCH KEY</label>
+          <input id="entityKey" name="entityMatchId" readonly placeholder="Click a fixture below">
+          <small id="errEntityKey" class="field-err" hidden></small>
+
+          <label for="type">MATCH FORMAT</label>
+          <input id="type" name="type" readonly>
+
+          <div class="btn-row">
+            <button type="button" id="lockBtn" class="lock-btn unlocked">
+              <i class="fa-solid fa-lock-open"></i> LOCK
+            </button>
+            <button type="button" id="resetLockBtn" class="btn-reset" title="Reset Lock">
+              <i class="fa-solid fa-rotate-left"></i>
+            </button>
+          </div>
+
+          <div class="sep"></div>
+
+          <label for="stakeInput">BET STAKE</label>
+          <div class="input-row">
+            <input id="stakeInput" type="number" min="1" step="1" placeholder="15">
+            <button type="button" id="applyStakeBtn" class="btn-action primary"><i class="fa-solid fa-coins"></i></button>
+            <button type="button" id="resetStakeBtn" class="btn-reset"><i class="fa-solid fa-rotate-left"></i></button>
+          </div>
+          <div class="stake-presets">
+            <button type="button" class="stake-preset" data-stake="15">15</button>
+            <button type="button" class="stake-preset" data-stake="20">20</button>
+            <button type="button" class="stake-preset" data-stake="100">100</button>
+            <button type="button" class="stake-preset" data-stake="500">500</button>
+            <button type="button" class="stake-preset" data-stake="1000">1000</button>
+            <button type="button" class="stake-preset" data-stake="2000">2000</button>
+            <button type="button" class="stake-preset" data-stake="5000">5000</button>
+          </div>
+
+          <div class="sep"></div>
+          <label for="guardMaxBetsInput">MAX BETS PER MATCH</label>
+          <input id="guardMaxBetsInput" type="number" min="0" step="1" required>
+          <label for="guardMaxStakeInput">MAX TOTAL STAKE PER MATCH (৳)</label>
+          <input id="guardMaxStakeInput" type="number" min="0" step="0.01" required>
+          <small class="status-line">0 disables that limit. Changes reset when the server restarts.</small>
+          <button type="button" id="saveGuardSettingsBtn" class="launch-btn">
+            <i class="fa-solid fa-shield-halved"></i> APPLY BET LIMITS
+          </button>
+          <small id="guardSettingsStatus" class="status-line" aria-live="polite"></small>
+
+          <div class="option-group" data-group="Delivery">
+            <div class="option-row">
+              <label for="delivery">DELIVERY RUN OVER/UNDER</label>
+              <input type="checkbox" class="radio-look" id="delivery" data-target="ddDelivery" data-kind="delivery">
+            </div>
+            <div class="dropdown" id="ddDelivery" hidden>
+              <div class="btns">
+                <button type="button" class="submit mulling-btn" data-kind="delivery">Mulling</button>
+                <button type="button" class="stop" data-kind="delivery">Stop</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="option-group" data-group="Wicket">
+            <div class="option-row">
+              <label for="wk">WICKET IN FALL</label>
+              <input type="checkbox" class="radio-look" id="wk" data-target="ddWicket" data-kind="wicket">
+            </div>
+            <div class="dropdown" id="ddWicket" hidden>
+              <div class="btns">
+                <button type="button" class="submit mulling-btn" data-kind="wicket">Mulling</button>
+                <button type="button" class="stop" data-kind="wicket">Stop</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="option-group" data-group="Batsman">
+            <div class="option-row">
+              <label for="bat">BATSMAN UNDER</label>
+              <input type="checkbox" class="radio-look" id="bat" data-target="ddBatsman" data-kind="batsman">
+            </div>
+            <div class="dropdown" id="ddBatsman" hidden>
+              <div class="btns">
+                <button type="button" class="submit mulling-btn" data-kind="batsman">Mulling</button>
+                <button type="button" class="stop" data-kind="batsman">Stop</button>
+              </div>
+            </div>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <div class="divider"></div>
+
+    <div class="right-area">
+      <div class="left-stack">
+
+        <div>
+          <div class="tag"><i class="fa-solid fa-video"></i> Viewport</div>
+          <div class="viewport">
+            <div>
+              <div class="match-teams" id="matchTeams">-- vs --</div>
+              <div class="team" id="team">--</div>
+              <div class="score" id="score">0 - 0</div>
+              <div class="over" id="overTxt">0.0 OVER</div>
+            </div>
+            <div class="vp-right">
+              <div class="status" id="status">Waiting for data...</div>
+              <div class="ball" id="ball"><span>-</span></div>
+              <div class="overbar">
+                <div class="overno" id="overNo">-- OVER</div>
+                <div class="overdots" id="overDots"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="tag">
+            <i class="fa-regular fa-file-lines"></i> Fixture
+            <button type="button" id="resetActiveMatch" class="refresh-fixtures" title="Reset active match" aria-label="Reset active match">
+              <i class="fa-solid fa-rotate-left"></i>
+            </button>
+            <button type="button" id="refreshFixtures" class="refresh-fixtures">Refresh</button>
+          </div>
+          <div class="table-container">
+            <table>
+              <thead>
+                <tr><th>MATCH KEY</th><th>TEAMS NAME</th><th>MATCH FORMAT</th><th>STATUS</th></tr>
+              </thead>
+              <tbody id="fixture"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div>
+          <div class="tag">
+            <i class="fa-solid fa-terminal"></i> Terminal
+            <button type="button" id="clearTerminal" class="refresh-fixtures" style="margin-left:auto">Clear</button>
+          </div>
+          <ul class="terminal" id="terminal"></ul>
+        </div>
+      </div>
+
+      <div class="right-sidebar">
+        <div>
+          <div class="tag"><i class="fa-regular fa-hand-pointer"></i> Event movement</div>
+          <div class="bars">
+            <div class="bar"><span id="barClickTxt">0ms</span><i id="barClick" style="height:2px;background:var(--yellow)"></i>Click</div>
+            <div class="bar"><span id="barOddsTxt">0ms</span><i id="barOdds" style="height:2px;background:var(--cyan)"></i>Odds</div>
+          </div>
+        </div>
+
+        <div>
+          <div class="tag"><i class="fa-solid fa-temperature-full"></i> Indicator</div>
+          <div class="rings" id="rings"></div>
+        </div>
+
+        <div>
+          <div class="tag"><i class="fa-regular fa-clock"></i> Latency</div>
+          <div class="latency">
+            <canvas id="latChart" width="130" height="130"></canvas>
+            <div class="legend">
+              <div title="EntitySports event to server"><span style="background:var(--red)"></span><b>E→S</b><b id="lgR">0ms</b></div>
+              <div title="Server to browser"><span style="background:var(--cyan)"></span><b>S→UI</b><b id="lgB">0ms</b></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="modal" class="modal-backdrop" hidden>
+  <div class="modal">
+    <h3 id="modalTitle">Confirm</h3>
+    <p id="modalMsg"></p>
+    <div class="modal-actions">
+      <button id="modalCancel" class="btn-ghost">Cancel</button>
+      <button id="modalOk" class="btn-danger">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="script.js"></script>
+</body>
+</html>
